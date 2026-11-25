@@ -1,0 +1,39 @@
+{
+  "version": 5,
+  "cmakeMinimumRequired": { "major": 3, "minor": 24, "patch": 0 },
+  "configurePresets": [
+    {
+      "name": "default",
+      "displayName": "Default (Debug, Ninja)",
+      "generator": "Ninja",
+      "binaryDir": "${sourceDir}/build/${presetName}-${hostSystemName}",
+      "cacheVariables": {
+        "CMAKE_BUILD_TYPE": "Debug"
+      }
+    },
+    {
+      "name": "reference",
+      "displayName": "Reference solutions (.reference/)",
+      "inherits": "default",
+      "cacheVariables": {
+        "CHASSIS_USE_REFERENCE": "ON"
+      }
+    }
+  ],
+  "buildPresets": [
+    { "name": "default", "configurePreset": "default" },
+    { "name": "reference", "configurePreset": "reference" }
+  ],
+  "testPresets": [
+    {
+      "name": "default",
+      "configurePreset": "default",
+      "output": { "outputOnFailure": true }
+    },
+    {
+      "name": "reference",
+      "configurePreset": "reference",
+      "output": { "outputOnFailure": true }
+    }
+  ]
+}
