@@ -1,8 +1,6 @@
 # chassis_core：不依賴平台的控制核心（之後移植到 ESP32）
 
-# 使用者要自己寫的檔案（TODO 空殼）。Task 3 起逐一加入：
-#   wheel_speed_estimator.cpp pid.cpp kinematics.cpp odometry.cpp
-#   slew_rate_limiter.cpp motion_controller.cpp
+# 使用者要自己寫的檔案（TODO 空殼）：
 set(CHASSIS_STUDENT_FILES
   wheel_speed_estimator.cpp
   pid.cpp
@@ -34,10 +32,8 @@ add_library(chassis_core STATIC
   ${CHASSIS_STUDENT_SOURCES}
 )
 
-target_include_directories(chassis_core PUBLIC
-  ${CMAKE_CURRENT_SOURCE_DIR}/include
-  ${CMAKE_SOURCE_DIR}/config
-)
+# 核心只看自己的標頭；參數（config/）由呼叫端用結構傳進來，核心不 include config/
+target_include_directories(chassis_core PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/include)
 
 # 核心模擬嵌入式環境：不用例外、不用 RTTI（只套用在核心本身，測試照常）
 target_compile_options(chassis_core PRIVATE -fno-exceptions -fno-rtti)

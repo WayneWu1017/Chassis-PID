@@ -60,7 +60,9 @@ class MotionController {
 
   // 開始「原地轉 angle_rad」。
   // start：起始位姿 [m, m, rad]
-  // angle_rad：要轉的角度 [rad]，正值 = 逆時針（向左轉）
+  // angle_rad：要轉的角度 [rad]，正值 = 逆時針（向左轉）。
+  //   一次轉彎指令的 |angle_rad| 應 ≤ π：目標角會被正規化，超過 π 會走
+  //   另一邊較近的方向（例如 +270° 實際會變成往負方向轉 90°）。
   void start_turn(const Pose2D& start, float angle_rad);
 
   // 每個控制週期呼叫一次。
