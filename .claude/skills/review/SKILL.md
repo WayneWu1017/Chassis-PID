@@ -30,7 +30,9 @@ description: 檢查使用者自己寫的 TODO(你) 實作（core/src/ 的使用�
 1. **讀** `docs/progress.md`（目前階段、程度與偏好、已學過的概念、卡過的地方）與該階段教材 `docs/learn/NN-*.md`（用 Glob 找；**不存在就跳過**，改以檔案註解與標頭為規格，不要報錯）。
 2. **讀**使用者檔案與對應標頭 `core/include/chassis/*.hpp`；需要數值時讀 `config/robot_params.hpp`、`config/controller_params.hpp`。
 3. **先跑測試**（N = 該階段）：
-   - Windows（PowerShell）：`. .\scripts\dev.ps1; cmake --preset default; cmake --build --preset default; ctest --preset default -L stageN`
+   - 建置失敗就**不能**跑測試（否則會跑到上一次建置的舊執行檔，結果是錯的）。依你用的工具選一種：
+   - Windows PowerShell（5.1 **沒有 `&&`**，用 `if ($?)` 串接）：`. .\scripts\dev.ps1; cmake --preset default; if ($?) { cmake --build --preset default; if ($?) { ctest --preset default -L stageN } }`
+   - Windows 上用 Bash 工具（Git Bash）：`export PATH="/c/msys64/ucrt64/bin:$PATH" && cmake --preset default && cmake --build --preset default && ctest --preset default -L stageN`
    - Linux：`cmake --preset default && cmake --build --preset default && ctest --preset default -L stageN`
    - 編譯失敗：先只回報編譯錯誤訊息（檔名:行號 與原因），不往下做觀念檢查。
    - 有測試失敗：列出失敗的 TEST_CASE 名稱與斷言訊息（可以讀 `tests/stageN_*_test.cpp` 了解該 case 測的行為），說明它在測什麼行為。

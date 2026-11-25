@@ -23,7 +23,13 @@ description: 本專案 TODO(你) 函式的分級卡關提示（① 方向 → �
 - 使用者打的名字不完整時（例如只打 `update`、「PID」、「估測器」），依上下文與 progress.md 的目前階段對應到表中**完整名字**；仍有歧義就問一句，不要猜。
 - 沒指定函式：列出目前階段的 TODO 函式，請他選一個，這次不給提示。
 - 不在表中的函式（例如已寫好的建構子、`reset`）：說明它不是 TODO，不需要提示。
-- 建置與測試前，Windows 要先在 PowerShell 執行 `. .\scripts\dev.ps1`，再 `cmake --preset default && cmake --build --preset default`。
+- 建置與測試指令（N = 階段編號；建置失敗就不跑測試，避免跑到舊的執行檔）：
+  - Windows PowerShell（5.1 **沒有 `&&`**，用 `if ($?)` 串接）：
+    `. .\scripts\dev.ps1; cmake --preset default; if ($?) { cmake --build --preset default; if ($?) { ctest --preset default -L stageN } }`
+  - 你自己用 Bash 工具（Windows 上是 Git Bash）執行時：
+    `export PATH="/c/msys64/ucrt64/bin:$PATH" && cmake --preset default && cmake --build --preset default && ctest --preset default -L stageN`
+  - Linux：`cmake --preset default && cmake --build --preset default && ctest --preset default -L stageN`
+  - 給使用者的指令依他的系統選一種；在 Windows 上不要給他含 `&&` 的 PowerShell 指令。
 
 ## 開始前要讀的東西
 
@@ -77,7 +83,7 @@ description: 本專案 TODO(你) 函式的分級卡關提示（① 方向 → �
 - 「最高提示級別」只填數字 `1`、`2`、`3`。給了新的一級就更新；決策第 3 種情況（重講、不升級）不改它。
 - 第一次給某函式提示 → 在表尾新增一列：`| <函式> | 1 | 否 | 否 |`。
 - 給了答案 → 該列「是否看過答案」改為 `是`（級別保持 `3`）。
-- 使用者告訴你他已經不看答案自己重寫、且該階段測試通過 → 「是否已自己重寫」改為 `是`。
+- 使用者告訴你他已經不看答案自己重寫 → **你自己先跑**該階段測試（用上面「建置與測試指令」的串接寫法，建置失敗就停）；只有 `ctest --preset default -L stageN` 全部通過，才把「是否已自己重寫」改為 `是`。沒通過就維持 `否`，告訴他哪個 TEST_CASE 失敗，建議用 `/review` 看原因。
 - 若這次對話暴露了一個觀念誤解，在「卡過的地方／觀念筆記」加一行 `- [階段 N] <函式>：一句話描述`（原本是「（無）」就取代它）。
 
 不要改動 progress.md 其他段落的標題。
