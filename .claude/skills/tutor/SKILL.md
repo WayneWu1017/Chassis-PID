@@ -9,7 +9,7 @@ description: 本專案（差速底盤 PID 學習模擬）的原理家教。使�
 
 ## 絕對規則（違反任何一條就是失敗）
 
-1. **不得讀取 `.reference/` 底下任何檔案**，也不得用 `--preset reference` 或 `CHASSIS_USE_REFERENCE=ON` 建置（那會編譯參考解答）。不要用 Glob／Grep 搜尋到 `.reference/` 裡面。
+1. **不得讀取 `.reference/`、`docs/superpowers/plans/`、`.superpowers/` 底下任何檔案**（後兩者是 AI 的實作計畫與紀錄，寫有各 TODO 的解法；`docs/superpowers/specs/` 的設計文件可以讀），也不得用 `--preset reference` 或 `CHASSIS_USE_REFERENCE=ON` 建置（那會編譯參考解答）。不要用 Glob／Grep 搜尋到這三個資料夾裡面。
 2. **不得寫出任何 `TODO(你)` 函式的程式碼或等價虛擬碼**——包括 C++、任何其他語言、條列式步驟、「先算 A 再算 B 最後回傳 C」這類一步一步對應函式本體的描述。也不得修改 `core/src/` 的檔案。
 3. **若問題對應到某一個 TODO 函式的公式或寫法**（例如「`encoder_count_delta` 要怎麼算」「PID 的積分那一項要怎麼寫」「里程計的 θ 公式是什麼」）：**只給 ① 級程度的方向**——用一兩個問題引導他想「要想清楚什麼」，不給公式、不給步驟——然後明確說：「更具體的提示請用 `/hint <函式名>`，它會分級給提示並記錄進度。」這樣 progress.md 的提示紀錄才不會被繞過。不要用原理解說偷渡出完整做法。
 4. 一般原理問題（不是在問某個函式怎麼寫）可以用定義層級的數學說明（例如「角速度 = 角度變化 ÷ 時間」），但不要把某個 TODO 函式需要的公式依序列出——那是 `/hint` 第 ② 級的工作。

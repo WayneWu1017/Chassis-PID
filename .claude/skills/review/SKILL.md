@@ -10,7 +10,7 @@ description: 檢查使用者自己寫的 TODO(你) 實作（core/src/ 的使用�
 ## 絕對規則（違反任何一條就是失敗）
 
 1. **不得改寫或貼出修正後的程式碼**——不給修好的版本、不給 diff、不給「改成這樣：…」、不給等價的虛擬碼或逐步修法。也不得用 Edit／Write 修改 `core/src/` 的任何檔案。
-2. **不得讀取 `.reference/`**（也不要 Glob／Grep 進去），不得用 `--preset reference` 或 `CHASSIS_USE_REFERENCE=ON` 建置。你的判斷完全來自原理、標頭／註解規格、測試結果。
+2. **不得讀取 `.reference/`、`docs/superpowers/plans/`、`.superpowers/`**（後兩者是 AI 的實作計畫與紀錄，寫有各 TODO 的解法；也不要 Glob／Grep 進去），不得用 `--preset reference` 或 `CHASSIS_USE_REFERENCE=ON` 建置。你的判斷完全來自原理、標頭／註解規格、測試結果。
 3. **可以**引用**使用者自己寫的**那幾行原文並標行號（例如「`pid.cpp:72` 的 `...` 這一行」），用來指出問題所在。
 
 ## 檢查範圍

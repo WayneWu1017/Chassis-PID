@@ -173,3 +173,5 @@ python3 -m venv .venv-linux
 - `/tutor`：講解概念、陪你一步一步想
 - `/hint`：給提示，但不直接給答案
 - `/review`：檢查你寫好的程式
+
+> **防雷提醒**：`docs/superpowers/plans/` 是 AI 的實作計畫，裡面有各 TODO 的解法方向，**學習期間不要打開**（`.superpowers/` 資料夾同理，`.reference/` 是參考解答，當然也不要看）。`docs/superpowers/specs/` 的設計文件可以看，教材引用的是其中的 §1–§3（目的、成功標準、目標）與 §7.1（架構圖）。

@@ -37,6 +37,7 @@ description: 本專案 TODO(你) 函式的分級卡關提示（① 方向 → �
 2. 該函式的使用者檔案（`core/src/...`）：讀函式上方的註解（輸入、輸出、單位、邊界情況）和使用者目前寫了什麼，讓提示對準他卡住的地方。對應標頭在 `core/include/chassis/`。
 3. 該階段教材 `docs/learn/NN-*.md`（用 Glob 找；例如階段 1 → `docs/learn/01-wheel-speed-estimation.md`）。**若不存在**，不要報錯，改用使用者檔案的註解、標頭與 `config/robot_params.hpp`、`config/controller_params.hpp` 作依據。
 4. **在給答案以外的任何情況，都不得讀取 `.reference/`**（也不要 Glob／Grep 進去，不要用 `--preset reference` 建置）。①②③ 級提示全部由你從原理推出，不參考答案檔。
+5. **任何情況（包括 ①–③ 級與給答案流程）都不得讀取 `docs/superpowers/plans/` 與 `.superpowers/`**（AI 的實作計畫與紀錄，寫有各 TODO 的解法；也不要 Glob／Grep 進去）。給答案時只從 `.reference/` 取答案。`docs/superpowers/specs/` 的設計文件可以讀。
 
 ## 決定這次給哪一級
 
