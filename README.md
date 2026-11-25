@@ -75,6 +75,8 @@ Python 套件裝在專案內的 `.venv`（`tools/requirements.txt`）。Windows�
 
 ## 學習流程
 
+**從 [`docs/learn/00-setup-and-open-loop.md`](docs/learn/00-setup-and-open-loop.md) 開始**（環境建置、建置／測試／模擬／畫圖流程、馬達開迴路實驗），接著是 [`01-wheel-speed-estimation.md`](docs/learn/01-wheel-speed-estimation.md)、[`02-wheel-speed-pid.md`](docs/learn/02-wheel-speed-pid.md)；參考資料在 [`references.md`](docs/learn/references.md)。
+
 學習進度記錄在 `docs/progress.md`，教材在 `docs/learn/`。每個階段的流程是：讀教材 → 在 `core/src/` 標有 `// TODO(你)` 的地方自己寫程式 → 跑該階段的測試（例如 `ctest --preset default -L stage1`）→ 用 `chassis_sim` 跑情境並畫圖觀察。卡住時可以在 Claude Code 中使用：
 
 - `/tutor`：講解概念、陪你一步一步想
