@@ -6,6 +6,8 @@
 set(CHASSIS_STUDENT_FILES
   wheel_speed_estimator.cpp
   pid.cpp
+  kinematics.cpp
+  odometry.cpp
 )
 
 # 使用者檔案的來源目錄：一般建置用 core/src 的空殼，參考建置用 .reference/ 的解答
