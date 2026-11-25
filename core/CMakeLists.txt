@@ -3,7 +3,9 @@
 # 使用者要自己寫的檔案（TODO 空殼）。Task 3 起逐一加入：
 #   wheel_speed_estimator.cpp pid.cpp kinematics.cpp odometry.cpp
 #   slew_rate_limiter.cpp motion_controller.cpp
-set(CHASSIS_STUDENT_FILES)
+set(CHASSIS_STUDENT_FILES
+  wheel_speed_estimator.cpp
+)
 
 # 使用者檔案的來源目錄：一般建置用 core/src 的空殼，參考建置用 .reference/ 的解答
 if(CHASSIS_USE_REFERENCE)
