@@ -6,6 +6,7 @@ add_library(chassis_sim_lib STATIC
   diff_drive_plant.cpp
   log.cpp
   scenarios.cpp
+  metrics.cpp
 )
 
 # 以專案根目錄為 include 根：#include "sim/dc_motor.hpp"

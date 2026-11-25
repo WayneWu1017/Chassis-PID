@@ -13,7 +13,7 @@ namespace config {
 
 // 單一輪速迴路的預設值。
 // 注意：lpf_alpha 與 PID 增益是「能用的起點，教材實驗會改它」——
-// 在 Task 8 會以參考解答跑驗收測試再定案；做階段 1、2 的實驗時，
+// 這組預設值已用參考解答跑過驗收測試（tests/acceptance_test.cpp）驗證，符合設計 §2 的標準；做階段 1、2 的實驗時，
 // 也請用 chassis_sim 的 --alpha、--kp、--ki、--kd、--d-alpha 自己改改看。
 inline chassis::WheelLoopConfig default_wheel_loop() {
   chassis::WheelLoopConfig w{};

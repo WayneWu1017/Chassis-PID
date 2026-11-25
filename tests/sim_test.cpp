@@ -8,11 +8,13 @@
 #include <string>
 #include <vector>
 
+#include "controller_params.hpp"
 #include "robot_params.hpp"
 #include "sim/dc_motor.hpp"
 #include "sim/diff_drive_plant.hpp"
 #include "sim/encoder.hpp"
 #include "sim/log.hpp"
+#include "sim/metrics.hpp"
 #include "sim/pwm.hpp"
 #include "sim/scenarios.hpp"
 
@@ -303,4 +305,69 @@ TEST_CASE("closed-loop scenarios have bounded length (never hang)") {
   const std::size_t turn = sim::run_turn(opt).size();
   CHECK(turn > 100);
   CHECK(turn <= 1100);
+}
+
+TEST_CASE("controller geometry and encoder cpr match the plant defaults") {
+  // 幾何與 cpr 在 controller_params.hpp（控制器、float）和 robot_params.hpp（模擬器、double）
+  // 各寫了一份；兩邊不一致時，里程計和輪速估測會「默默地」偏掉，所以在這裡鎖住。
+  const chassis::ChassisConfig c = config::default_chassis_config();
+  const sim::PlantParams p = config::default_plant();
+  CHECK(c.geom.wheel_radius_m == doctest::Approx(p.wheel_radius_left_m));
+  CHECK(c.geom.wheel_radius_m == doctest::Approx(p.wheel_radius_right_m));
+  CHECK(c.geom.track_width_m == doctest::Approx(p.track_width_m));
+  CHECK(c.left.est.counts_per_wheel_rev == p.counts_per_wheel_rev);
+  CHECK(c.right.est.counts_per_wheel_rev == p.counts_per_wheel_rev);
+}
+
+TEST_CASE("step_metrics: first-order response has no overshoot, 5% settling = 3 tau") {
+  // y = 1 − e^{−(t − t_step)/τ}，τ = 0.05 s：5% 安定時間 = τ·ln(20) ≈ 0.150 s
+  const double tau = 0.05;
+  const double t_step = 0.1;
+  std::vector<double> t, y;
+  for (int k = 0; k <= 1000; ++k) {
+    const double tk = k * 1e-3;
+    t.push_back(tk);
+    y.push_back(tk < t_step ? 0.0 : 1.0 - std::exp(-(tk - t_step) / tau));
+  }
+  const sim::StepMetrics m = sim::step_metrics(t, y, t_step, 0.0, 1.0, 1.0);
+  CHECK(m.overshoot_pct == doctest::Approx(0.0));
+  CHECK(std::fabs(m.settling_time_s - tau * std::log(20.0)) < 0.01);
+  CHECK(m.steady_state_error_pct < 1e-3);
+}
+
+TEST_CASE("step_metrics: under-damped second order with 20% overshoot") {
+  // 二階系統超越量 = exp(−πζ/√(1−ζ²))；反推 ζ 讓超越量剛好 20%
+  const double ln_os = std::log(0.2);
+  const double zeta = -ln_os / std::sqrt(kPi * kPi + ln_os * ln_os);
+  const double wn = 20.0;  // [rad/s]
+  const double wd = wn * std::sqrt(1.0 - zeta * zeta);
+  std::vector<double> t, y;
+  for (int k = 0; k <= 2000; ++k) {
+    const double tk = k * 1e-3;
+    t.push_back(tk);
+    y.push_back(1.0 - std::exp(-zeta * wn * tk) *
+                          (std::cos(wd * tk) + zeta / std::sqrt(1.0 - zeta * zeta) * std::sin(wd * tk)));
+  }
+  const sim::StepMetrics m = sim::step_metrics(t, y, 0.0, 0.0, 1.0, 2.0);
+  CHECK(std::fabs(m.overshoot_pct - 20.0) < 0.5);
+  CHECK(m.settling_time_s > 0.0);
+  CHECK(m.settling_time_s < 1.0);
+  CHECK(m.steady_state_error_pct < 0.1);
+}
+
+TEST_CASE("step_metrics: downward step and a response that never moves") {
+  // 往下的步階 15 → 5：衝到 4 = 超越量 10%（相對步階大小 10）
+  const std::vector<double> t = {1.0, 1.1, 1.2, 1.3, 1.4, 1.5, 1.6, 1.7};
+  const std::vector<double> down = {15.0, 8.0, 4.0, 5.2, 5.0, 5.0, 5.0, 5.0};
+  const sim::StepMetrics d = sim::step_metrics(t, down, 1.0, 15.0, 5.0, 1.7);
+  CHECK(d.overshoot_pct == doctest::Approx(10.0));
+  CHECK(d.settling_time_s == doctest::Approx(0.3));  // 1.3 s 進入 5 ± 0.5 之後不再離開
+  CHECK(d.steady_state_error_pct == doctest::Approx(0.0));  // 只平均 [1.5, 1.7] 的樣本
+
+  // 完全不動（例如控制器還是空殼）：永遠沒安定、穩態誤差 100%
+  const std::vector<double> flat(t.size(), 0.0);
+  const sim::StepMetrics f = sim::step_metrics(t, flat, 1.0, 0.0, 1.0, 1.7);
+  CHECK(f.overshoot_pct == doctest::Approx(0.0));
+  CHECK(std::isinf(f.settling_time_s));
+  CHECK(f.steady_state_error_pct == doctest::Approx(100.0));
 }
