@@ -13,3 +13,4 @@ function(add_chassis_test name label)
 endfunction()
 
 add_chassis_test(smoke_test smoke smoke_test.cpp)
+add_chassis_test(test_sim sim sim_test.cpp)

@@ -1,3 +1,12 @@
-# chassis_sim_lib：馬達／車體模擬器。
-# Task 1 還沒有任何來源檔，先用 INTERFACE 程式庫佔位；Task 2 加入來源後改成 STATIC。
-add_library(chassis_sim_lib INTERFACE)
+# chassis_sim_lib：馬達／車體模擬器（double、可用 STL；不受核心的嵌入式限制）
+add_library(chassis_sim_lib STATIC
+  dc_motor.cpp
+  pwm.cpp
+  encoder.cpp
+  diff_drive_plant.cpp
+)
+
+# 以專案根目錄為 include 根：#include "sim/dc_motor.hpp"
+# chassis_core 帶來 config/（robot_params.hpp）與 core/include
+target_include_directories(chassis_sim_lib PUBLIC ${CMAKE_SOURCE_DIR})
+target_link_libraries(chassis_sim_lib PUBLIC chassis_core)
