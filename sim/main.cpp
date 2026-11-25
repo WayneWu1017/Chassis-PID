@@ -1,5 +1,5 @@
 // chassis_sim：執行一個模擬情境，輸出 CSV。
-//   chassis_sim <scenario> [--out PATH] [--kp X --ki X --kd X --alpha X --d-alpha X] [--asym PCT]
+//   chassis_sim <scenario> [--out PATH] [--kp X --ki X --kd X --alpha X --d-alpha X] [--asym FRACTION]
 // 預設輸出 out/<scenario>.csv（資料夾不存在會自動建立）。
 // 未知的情境或參數、缺少參數值、數值不合法 → 用法印到 stderr，回傳 2。
 // （輸出訊息用英文，避免 Windows 主控台的字碼頁把中文印成亂碼。）
@@ -35,7 +35,7 @@ const ScenarioEntry kScenarios[] = {
 void print_usage() {
   std::cerr
       << "usage: chassis_sim <scenario> [--out PATH] [--kp X] [--ki X] [--kd X]\n"
-         "                   [--alpha X] [--d-alpha X] [--asym PCT]\n"
+         "                   [--alpha X] [--d-alpha X] [--asym FRACTION]\n"
          "scenarios:\n"
          "  open_loop_step encoder_speed wheel_pid_step chassis_twist\n"
          "  odometry_asym drive_straight turn\n"
@@ -44,7 +44,7 @@ void print_usage() {
          "  --kp/--ki/--kd X   wheel speed PID gains (both wheels)\n"
          "  --alpha X     wheel speed estimator low-pass alpha, (0, 1] (both wheels)\n"
          "  --d-alpha X   PID derivative low-pass alpha, (0, 1] (both wheels)\n"
-         "  --asym PCT    right motor asymmetry as a fraction, e.g. 0.05 = +5%, -0.05 = -5%;\n"
+         "  --asym FRACTION  right motor asymmetry as a fraction, e.g. 0.05 = +5%, -0.05 = -5%;\n"
          "                must be in (-1, 1)\n";
 }
 

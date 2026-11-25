@@ -25,11 +25,26 @@
 
 ## Linux 安裝
 
+需要 cmake ≥ 3.24（`CMakePresets.json` 用 schema v5）。
+
+**Ubuntu 24.04**（apt 的 cmake 是 3.28，夠用）：
+
 ```bash
 sudo apt install g++ cmake ninja-build python3-venv
 ```
 
-需要 cmake ≥ 3.24（`CMakePresets.json` 用 schema v5）。Ubuntu 24.04 的 apt 版本是 3.28，沒問題；**Ubuntu 22.04 的 apt 只有 3.22，不夠新**，請改用 pipx 安裝新版（`sudo apt install pipx; pipx install cmake; pipx ensurepath`，然後重開終端機），或改用 Kitware 的 APT 套件庫（<https://apt.kitware.com/>）。裝好後用 `cmake --version` 確認。
+**Ubuntu 22.04**（apt 的 cmake 只有 3.22，**不夠新**；所以 apt 這一行**不要裝 cmake**）：
+
+```bash
+sudo apt install g++ ninja-build python3-venv
+```
+
+再用下面兩種方法之一裝新版 cmake：
+
+- （建議）Kitware 的 APT 套件庫：照 <https://apt.kitware.com/> 的步驟加入套件庫後 `sudo apt install cmake`，它會直接提供新版，不會有 PATH 先後的問題。
+- 或用 pipx：`sudo apt install pipx`、`pipx install cmake`、`pipx ensurepath`，然後**登出再登入**。如果之前已經用 apt 裝過舊版，先 `sudo apt remove cmake`，否則 `/usr/bin/cmake`（3.22）可能還排在 `~/.local/bin` 前面。
+
+最後執行 `hash -r; cmake --version` 確認版本 ≥ 3.24。
 
 若之後想用 `--show` 開視窗看圖，另外裝 `sudo apt install python3-tk`（只存 PNG／GIF 的話不需要）。
 
@@ -121,13 +136,15 @@ python3 -m venv .venv-linux
    git status
    ```
 
+   如果 git 回報 `detected dubious ownership`（NTFS 分割區以 root 身分掛載時常見），先執行 `git config --global --add safe.directory "$(pwd)"`（在 repo 根目錄執行；`$(pwd)` 就是 repo 的完整路徑）再重試。
+
 3. 用參考解答建置並跑全部測試，應該 100% 通過（這一步驗證的是 Linux 工具鏈，不是你的程式）：
 
    ```bash
    cmake --preset reference && cmake --build --preset reference && ctest --preset reference
    ```
 
-   如果 `.reference/` 不在（它被 git 忽略，只存在原本那份工作目錄），這一步改跑 `cmake --preset default && cmake --build --preset default && ctest --preset default -L "smoke|sim"`。
+   在這台雙系統電腦上，Linux 用的是 D 槽上**同一份**工作目錄，所以 `.reference/` 已經在了，直接跑上面那行即可。只有在別處重新 `git clone` 時 `.reference/` 才會不存在（它被 git 忽略，不會跟著 repo 走），那時這一步改跑 `cmake --preset default && cmake --build --preset default && ctest --preset default -L "smoke|sim"`。
 
 4. 建立 Linux 專用的 Python 虛擬環境並跑工具測試：
 
