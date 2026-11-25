@@ -21,7 +21,7 @@ int steps_for(double seconds) { return static_cast<int>(std::lround(seconds / kD
 // 第 k 個控制週期的時間 [s]
 double time_of(int k) { return static_cast<double>(k) * kDt; }
 
-// 只填「模擬器看得到」的欄位（時間、真實輪速、真實位姿），其餘為 0
+// 只填「模擬器看得到」的欄位（時間、真實輪速、真實位姿、編碼器原始計數），其餘為 0
 LogRow plant_row(int k, const DiffDrivePlant& plant) {
   LogRow r{};
   r.t = time_of(k);
@@ -30,6 +30,8 @@ LogRow plant_row(int k, const DiffDrivePlant& plant) {
   r.x = plant.pose().x_m;
   r.y = plant.pose().y_m;
   r.theta = plant.pose().theta_rad;  // 連續、不正規化（見 LogRow 註解）
+  r.left_count = plant.left_count();
+  r.right_count = plant.right_count();
   return r;
 }
 

@@ -172,6 +172,10 @@ TEST_CASE("equal duty drives straight; opposite duty spins in place") {
 TEST_CASE("csv header and row count") {
   const std::vector<sim::LogRow> rows = sim::run_open_loop_step(sim::ScenarioOptions{});
   CHECK(rows.size() == 150);  // 100 Hz × 1.5 s
+  // 編碼器原始計數有寫進紀錄：靜止時為 0，開迴路往前轉之後為正
+  CHECK(rows.front().left_count == 0);
+  CHECK(rows.back().left_count > 0);
+  CHECK(rows.back().right_count > 0);
 
   const std::filesystem::path path =
       std::filesystem::temp_directory_path() / "chassis_sim_test_open_loop.csv";
@@ -183,7 +187,7 @@ TEST_CASE("csv header and row count") {
   std::getline(in, first);
   CHECK(first ==
         "t,left_target,left_meas,left_true,left_duty,right_target,right_meas,right_true,"
-        "right_duty,x,y,theta,odom_x,odom_y,odom_theta");
+        "right_duty,x,y,theta,odom_x,odom_y,odom_theta,left_count,right_count");
   int data_lines = 0;
   std::string line;
   while (std::getline(in, line)) {

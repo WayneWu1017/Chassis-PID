@@ -1,5 +1,6 @@
 #pragma once
 
+#include <cstdint>
 #include <string>
 #include <vector>
 
@@ -27,9 +28,11 @@ struct LogRow {
   double odom_x;        // 里程計估測 x [m]
   double odom_y;        // 里程計估測 y [m]
   double odom_theta;    // 里程計估測航向 [rad]，在 (-π, π]
+  int32_t left_count;   // 左輪編碼器原始計數 [counts]（模擬器的編碼器讀值）
+  int32_t right_count;  // 右輪編碼器原始計數 [counts]
 };
 
-// CSV 標頭（不含換行）："t,left_target,...,odom_theta"
+// CSV 標頭（不含換行）："t,left_target,...,odom_theta,left_count,right_count"
 const char* csv_header();
 
 // 把紀錄寫成 CSV（第一列是標頭）。path 的上層資料夾必須已存在。

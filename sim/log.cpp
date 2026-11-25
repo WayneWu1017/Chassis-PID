@@ -7,7 +7,7 @@ namespace sim {
 
 const char* csv_header() {
   return "t,left_target,left_meas,left_true,left_duty,right_target,right_meas,right_true,"
-         "right_duty,x,y,theta,odom_x,odom_y,odom_theta";
+         "right_duty,x,y,theta,odom_x,odom_y,odom_theta,left_count,right_count";
 }
 
 bool write_csv(const std::string& path, const std::vector<LogRow>& rows) {
@@ -22,7 +22,8 @@ bool write_csv(const std::string& path, const std::vector<LogRow>& rows) {
     out << r.t << ',' << r.left_target << ',' << r.left_meas << ',' << r.left_true << ','
         << r.left_duty << ',' << r.right_target << ',' << r.right_meas << ',' << r.right_true
         << ',' << r.right_duty << ',' << r.x << ',' << r.y << ',' << r.theta << ',' << r.odom_x
-        << ',' << r.odom_y << ',' << r.odom_theta << '\n';
+        << ',' << r.odom_y << ',' << r.odom_theta << ',' << r.left_count << ','
+        << r.right_count << '\n';
   }
   out.flush();
   return static_cast<bool>(out);
