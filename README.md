@@ -69,7 +69,7 @@ python tools/plot_run.py out/wheel_pid_step.csv            # 輪速／佔空比�
 python tools/animate_run.py out/drive_straight.csv --show  # 真實軌跡 vs 里程計軌跡
 ```
 
-Python 套件裝在專案內的 `.venv`（`tools/requirements.txt`）。
+Python 套件裝在專案內的 `.venv`（`tools/requirements.txt`）。Windows：`py -3 -m venv .venv; .\.venv\Scripts\pip install -r tools/requirements.txt`（已在 Python 3.15 驗證）；Linux：`python3 -m venv .venv && .venv/bin/pip install -r tools/requirements.txt`。`animate_run.py --out xxx.gif` 可存動畫 GIF。
 
 > 模擬器與繪圖工具會在後續階段陸續加入；如果指令還不存在，代表那一部分尚未完成。
 
