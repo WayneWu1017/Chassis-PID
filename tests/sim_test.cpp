@@ -350,8 +350,9 @@ TEST_CASE("step_metrics: under-damped second order with 20% overshoot") {
   }
   const sim::StepMetrics m = sim::step_metrics(t, y, 0.0, 0.0, 1.0, 2.0);
   CHECK(std::fabs(m.overshoot_pct - 20.0) < 0.5);
-  CHECK(m.settling_time_s > 0.0);
-  CHECK(m.settling_time_s < 1.0);
+  // 第一次進入 ±5% 帶很早（約 0.1 s），但之後衝出去再回來；安定時間要算「最後一次」
+  // 進入帶內後不再離開的時刻：這組參數下約 0.263 s（數值模擬得到）
+  CHECK(std::fabs(m.settling_time_s - 0.263) < 0.01);
   CHECK(m.steady_state_error_pct < 0.1);
 }
 
@@ -363,6 +364,12 @@ TEST_CASE("step_metrics: downward step and a response that never moves") {
   CHECK(d.overshoot_pct == doctest::Approx(10.0));
   CHECK(d.settling_time_s == doctest::Approx(0.3));  // 1.3 s 進入 5 ± 0.5 之後不再離開
   CHECK(d.steady_state_error_pct == doctest::Approx(0.0));  // 只平均 [1.5, 1.7] 的樣本
+
+  // 進入（1.2 s）、離開（1.4 s）、再進入（1.5 s）：安定時間取最後一次進入 → 0.5 s，不是 0.2 s
+  const std::vector<double> wobble = {0.0, 0.5, 1.0, 1.0, 1.2, 1.0, 1.0, 1.0};
+  const sim::StepMetrics w = sim::step_metrics(t, wobble, 1.0, 0.0, 1.0, 1.7);
+  CHECK(w.settling_time_s == doctest::Approx(0.5));
+  CHECK(w.overshoot_pct == doctest::Approx(20.0));
 
   // 完全不動（例如控制器還是空殼）：永遠沒安定、穩態誤差 100%
   const std::vector<double> flat(t.size(), 0.0);

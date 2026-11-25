@@ -25,13 +25,6 @@ constexpr double kMaxPosErrM = 0.02;           // 直走 1 m 終點位置誤差�
 constexpr double kMaxAngleErrRad = 2.0 * kDegToRad;  // 航向誤差上限 [rad]（2°）
 constexpr double kAsymmetry = 0.05;            // 馬達不對稱 ±5% [無單位]
 
-// 把角度差正規化到 (-π, π] [rad]
-double wrap_angle(double a) {
-  while (a > kPi) a -= 2.0 * kPi;
-  while (a <= -kPi) a += 2.0 * kPi;
-  return a;
-}
-
 // 判斷依據：輪速步階用「真實」輪速（left_true / right_true，模擬器的上帝視角）評估，
 // 安定帶取 ±5%。用量測值（meas）會把估測器的低通延遲和量化雜訊算進來，
 // 而且控制器「自己說自己好」不算數——車子真正的輪子轉得怎樣才是重點。
@@ -82,7 +75,8 @@ TEST_CASE("drive straight 1 m with +-5% motor asymmetry") {
     REQUIRE(!rows.empty());
     const sim::LogRow& f = rows.back();
     const double pos_err = std::hypot(f.x - 1.0, f.y);
-    const double theta_err = wrap_angle(f.theta);
+    // theta 是連續累積、「故意不」正規化：繞了一整圈（2π）再回來也算失敗
+    const double theta_err = f.theta;
     CAPTURE(pct);
     INFO("final true pose: x = ", f.x, " m, y = ", f.y, " m, theta = ", f.theta / kDegToRad,
          " deg (t = ", f.t, " s)");
@@ -100,8 +94,9 @@ TEST_CASE("turn 90 deg with +-5% motor asymmetry") {
     const std::vector<sim::LogRow> rows = sim::run_turn(opt);
     REQUIRE(!rows.empty());
     const sim::LogRow& f = rows.back();
-    // theta 是連續累積、不正規化的；差值正規化後再比，避免繞圈的情況被誤判
-    const double theta_err = wrap_angle(f.theta - kPi / 2.0);
+    // theta 是連續累積、「故意不」正規化，直接和 +π/2 比：
+    // 往反方向轉 270°（−3π/2）或多繞一圈，正規化後看起來一樣，但在這裡會失敗。
+    const double theta_err = f.theta - kPi / 2.0;
     CAPTURE(pct);
     INFO("final true theta = ", f.theta / kDegToRad, " deg (target 90 deg, t = ", f.t, " s)");
     INFO("heading error = ", theta_err / kDegToRad, " deg (limit 2 deg)");
@@ -121,7 +116,7 @@ TEST_CASE("odometry cannot see wheel-radius asymmetry") {
   // 預期真實 theta 約 0.09 rad（約 5°）：右輪線速度多 2% → Δv = 0.02 × 0.3 = 0.006 m/s，
   // 偏航角速度 = Δv / 輪距 = 0.006 / 0.20 = 0.03 rad/s，走 3 s 最多 0.09 rad（起步加速會再少一點，
   // 參考解答實測約 0.089 rad）。門檻取 0.05 rad：遠大於里程計的 0.01，又留了足夠餘裕。
-  INFO("true theta = ", f.theta, " rad (expect |.| > 0.05, about 0.09 by physics)");
+  INFO("true theta = ", f.theta, " rad (expect > 0.05, about +0.09 by physics)");
   CHECK(std::fabs(f.odom_theta) < 0.01);
-  CHECK(std::fabs(f.theta) > 0.05);
+  CHECK(f.theta > 0.05);  // 右輪較大 → 往左偏 → theta 為正（也檢查方向）
 }
