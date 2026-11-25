@@ -19,7 +19,7 @@ chassis::PidConfig cfg(float kp, float ki, float kd, float out_min = -100.0f,
 
 TEST_CASE("P only") {
   chassis::Pid pid(cfg(2.0f, 0.0f, 0.0f));
-  // e = 1 − 0.25 = 0.75 → 2 · 0.75 = 1.5
+  // 只有比例項：預期值自己推推看
   CHECK(pid.update(1.0f, 0.25f, kDt) == doctest::Approx(1.5f));
 }
 
@@ -29,7 +29,7 @@ TEST_CASE("I only accumulates") {
   for (int k = 0; k < 10; ++k) {
     out = pid.update(1.0f, 0.0f, kDt);
   }
-  // 10 步 × (ki 1 · e 1 · dt 0.01) = 0.1
+  // 固定誤差 10 步之後的積分貢獻（預期值自己推推看；輸出用的是更新後的積分項）
   CHECK(pid.i_term() == doctest::Approx(0.1f));
   CHECK(out == doctest::Approx(0.1f));
 }
@@ -39,7 +39,7 @@ TEST_CASE("D acts on measurement: setpoint step gives no kick") {
   pid.update(0.0f, 0.0f, kDt);
   // setpoint 0 → 10，量測不變：沒有微分突波
   CHECK(pid.update(10.0f, 0.0f, kDt) == doctest::Approx(0.0f));
-  // 對照組：量測值改變時微分項確實有作用（0 → 0.1 in 0.01 s → −1 · 10）
+  // 對照組：量測值改變時微分項確實有作用（預期值自己推推看）
   CHECK(pid.update(10.0f, 0.1f, kDt) == doctest::Approx(-10.0f));
 }
 
@@ -65,9 +65,9 @@ TEST_CASE("first update has no D even if measurement is non-zero") {
 TEST_CASE("D low-pass filter alpha=0.5") {
   chassis::Pid pid(cfg(0.0f, 0.0f, 1.0f, -100.0f, 100.0f, 0.5f));
   pid.update(0.0f, 0.0f, kDt);
-  // 原始微分 −10，濾波器從 0 出發，alpha 0.5 → 一半
+  // 濾波器從 0 出發（預期值由 alpha = 0.5 算出，自己推推看）
   CHECK(pid.update(0.0f, 0.1f, kDt) == doctest::Approx(-5.0f));
-  // 量測不再變：原始微分 0，濾波值再減半
+  // 量測不再變：濾波後的微分逐步回到 0
   CHECK(pid.update(0.0f, 0.1f, kDt) == doctest::Approx(-2.5f));
 }
 
@@ -80,7 +80,7 @@ TEST_CASE("output is clamped") {
 TEST_CASE("anti-windup: leaves saturation quickly after error reverses") {
   chassis::Pid pid(cfg(0.0f, 10.0f, 0.0f, -1.0f, 1.0f));
   float out = 0.0f;
-  // 1 秒的持續正誤差：沒有抗飽和時積分會衝到 10
+  // 1 秒的持續正誤差：沒有抗飽和時積分會遠超過輸出上限
   for (int k = 0; k < 100; ++k) {
     out = pid.update(1.0f, 0.0f, kDt);
   }
@@ -133,7 +133,7 @@ TEST_CASE("negative setpoint is symmetric") {
     out_pos = pos.update(15.0f, 0.0f, kDt);
     out_neg = neg.update(-15.0f, 0.0f, kDt);
   }
-  // P = 0.05 · 15 = 0.75；I = 10 × 0.5 · 15 · 0.01 = 0.75 → 1.5
+  // P、I 都有作用、沒有飽和（預期值自己推推看）
   CHECK(out_pos == doctest::Approx(1.5f));
   CHECK(out_neg == doctest::Approx(-out_pos));
   CHECK(neg.i_term() == doctest::Approx(-pos.i_term()));
@@ -141,13 +141,13 @@ TEST_CASE("negative setpoint is symmetric") {
 
 TEST_CASE("dt <= 0 does not change state and is finite") {
   chassis::Pid pid(cfg(1.0f, 1.0f, 1.0f));
-  pid.update(1.0f, 0.0f, kDt);  // P 1、I 0.01、D 0（第一次）
-  pid.update(1.0f, 0.0f, kDt);  // P 1、I 0.02、D 0（量測沒變）
+  pid.update(1.0f, 0.0f, kDt);  // 第一次：沒有 D
+  pid.update(1.0f, 0.0f, kDt);  // 量測沒變：D 為 0
   const float i_before = pid.i_term();
   // 先確認積分項非零，後面的「不變」才有意義
   REQUIRE(i_before == doctest::Approx(0.02f));
 
-  // 無效 dt：回傳 P + 目前積分（e = 0.5 → 0.5 + 0.02），不改任何狀態
+  // 無效 dt：回傳「P + 目前積分」夾到上下限（標頭約定），不改任何狀態
   const float out_zero = pid.update(1.0f, 0.5f, 0.0f);
   CHECK(std::isfinite(out_zero));
   CHECK(out_zero == doctest::Approx(0.52f));
@@ -164,7 +164,7 @@ TEST_CASE("dt <= 0 does not change state and is finite") {
   CHECK(pid.i_term() == i_before);
 
   // 「上一次量測」也不能被無效呼叫改掉：量測回到 0（與上次有效值相同）
-  // → 沒有微分項，只有 P 1 + I 0.03。若誤存了 0.5，這裡會多出 +50 的微分。
+  // → 這一步不應該出現微分項；若誤存了無效呼叫的量測，這裡會多出很大的微分。
   CHECK(pid.update(1.0f, 0.0f, kDt) == doctest::Approx(1.03f));
 }
 
@@ -179,11 +179,11 @@ TEST_CASE("dt <= 0 on the very first call does not start D history") {
 
 TEST_CASE("reset clears integral and derivative history") {
   chassis::Pid pid(cfg(0.0f, 10.0f, 1.0f, -100.0f, 100.0f, 0.5f));
-  // 累積積分：20 步 × 10 · 1 · 0.01 = 2.0
+  // 先累積一段積分
   for (int k = 0; k < 20; ++k) {
     pid.update(1.0f, 0.0f, kDt);
   }
-  // 再讓量測改變一次，留下非零的濾波微分（−10 → 濾波後 −5）
+  // 再讓量測改變一次，留下非零的濾波微分
   pid.update(1.0f, 0.1f, kDt);
   REQUIRE(pid.i_term() > 1.0f);
 
@@ -194,7 +194,7 @@ TEST_CASE("reset clears integral and derivative history") {
   CHECK(pid.update(5.0f, 5.0f, kDt) == doctest::Approx(0.0f));
   CHECK(pid.i_term() == 0.0f);
 
-  // 對照組：濾波器也要從 0 重新開始 → 原始 −10 經 alpha 0.5 = −5；
-  // 加上 I = 10 · (−0.1) · 0.01 = −0.01 → −5.01（若濾波器殘留 −5，會得到 −7.51）
+  // 對照組：濾波器與積分也要從 0 重新開始（預期值自己推推看；
+  // 若濾波器殘留 reset 前的值，結果會明顯更負）
   CHECK(pid.update(5.0f, 5.1f, kDt) == doctest::Approx(-5.01f));
 }

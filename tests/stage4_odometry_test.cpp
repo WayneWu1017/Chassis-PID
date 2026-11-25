@@ -13,8 +13,8 @@ constexpr float kTrack = 0.20f;           // 輪距 [m]
 
 const chassis::DiffDriveGeometry kGeom{kR, kTrack};
 
-// 原地轉 90° 時每個輪子要轉的角度 [rad]：輪緣走 (π/2)·(輪距/2)，再除以輪半徑
-const float kQuarterSpinRad = (kPi / 2.0f) * (kTrack / 2.0f) / kR;
+// 原地轉 90° 時每個輪子要轉的角度 [rad]（由預設幾何算出，自己推推看）
+constexpr float kQuarterSpinRad = 4.83322001f;
 
 }  // namespace
 
@@ -38,10 +38,9 @@ TEST_CASE("spin quarter turn in 100 small steps -> theta = pi/2, |x|,|y| < 1e-4"
 }
 
 TEST_CASE("quarter arc of radius 0.5 m ends near (0.5, 0.5)") {
-  // 以 0.5 m 半徑向左轉 1/4 圈：左輪走半徑 0.4 m 的弧、右輪走 0.6 m 的弧
-  const float radius = 0.5f;
-  const float left_total = (radius - kTrack / 2.0f) * (kPi / 2.0f) / kR;
-  const float right_total = (radius + kTrack / 2.0f) * (kPi / 2.0f) / kR;
+  // 以 0.5 m 半徑向左轉 1/4 圈時，兩輪各自的總轉角 [rad]（由幾何算出，自己推推看）
+  const float left_total = 19.3328800f;
+  const float right_total = 28.9993210f;
   chassis::Odometry odo(kGeom);
   for (int k = 0; k < 200; ++k) {
     odo.update(left_total / 200.0f, right_total / 200.0f);
@@ -52,11 +51,10 @@ TEST_CASE("quarter arc of radius 0.5 m ends near (0.5, 0.5)") {
 }
 
 TEST_CASE("single large step uses the midpoint heading") {
-  // 左輪不動、右輪一步轉到讓 θ 增加 π/2：
-  //   車體中心走了 0.1 · (π/2) ≈ 0.15708 m，Δθ = π/2。
-  // 中點法沿 π/4 方向前進 → x = y ≈ 0.11107。
-  // 對照：沿起始航向（歐拉法）會得到 (0.157, 0)；精確圓弧會得到 (0.1, 0.1)。
-  const float right = (kPi / 2.0f) * kTrack / kR;
+  // 左輪不動、右輪一大步：這一步讓 θ 增加 π/2。
+  // 預期位置由幾何與標頭的「中點法」約定算出，自己推推看；
+  // 用別的積分方式會得到明顯不同的 (x, y)。
+  const float right = 9.66644001f;  // 右輪這一步的轉角 [rad]
   chassis::Odometry odo(kGeom);
   odo.update(0.0f, right);
   CHECK(odo.pose().x_m == doctest::Approx(0.11107f).epsilon(1e-3));
@@ -96,10 +94,10 @@ TEST_CASE("zero deltas leave the pose unchanged; motion starts from reset pose")
   CHECK(odo.pose().y_m == -2.0f);
   CHECK(odo.pose().theta_rad == 0.5f);
 
-  // 對照組：從 reset 的位姿沿 θ = 0.5 rad 前進 0.325 m
+  // 對照組：從 reset 的位姿沿 θ = 0.5 rad 直走（預期值自己推推看）
   odo.update(10.0f, 10.0f);
-  CHECK(odo.pose().x_m == doctest::Approx(1.0f + 0.325f * std::cos(0.5f)));
-  CHECK(odo.pose().y_m == doctest::Approx(-2.0f + 0.325f * std::sin(0.5f)));
+  CHECK(odo.pose().x_m == doctest::Approx(1.2852143f));
+  CHECK(odo.pose().y_m == doctest::Approx(-1.84418666f));
   CHECK(odo.pose().theta_rad == doctest::Approx(0.5f));
 }
 
@@ -125,6 +123,6 @@ TEST_CASE("unequal wheel radius in plant is invisible to odometry") {
   }
   CHECK(std::fabs(odo.pose().theta_rad) < 1e-6f);
   CHECK(std::fabs(odo.pose().y_m) < 1e-6f);
-  // 對照組：確實前進了 r · Δ · 步數 = 0.0325 · 1 · 50
-  CHECK(odo.pose().x_m == doctest::Approx(kR * delta * 50.0f));
+  // 對照組：確實沿 +x 前進了（預期值自己推推看）
+  CHECK(odo.pose().x_m == doctest::Approx(1.625f));
 }

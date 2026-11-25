@@ -13,7 +13,7 @@ const chassis::DiffDriveGeometry kGeom{0.0325f, 0.20f};
 TEST_CASE("straight: v=0.325 -> both wheels 10 rad/s") {
   const chassis::WheelSpeeds w =
       chassis::inverse_kinematics(kGeom, chassis::BodyTwist{0.325f, 0.0f});
-  // 0.325 m/s ÷ 0.0325 m = 10 rad/s，兩輪一樣
+  // 預期值由幾何算出，自己推推看；直走時兩輪一樣
   CHECK(w.left_rad_s == doctest::Approx(10.0f));
   CHECK(w.right_rad_s == doctest::Approx(10.0f));
 }
@@ -21,7 +21,7 @@ TEST_CASE("straight: v=0.325 -> both wheels 10 rad/s") {
 TEST_CASE("spin: omega=1 -> left -3.0769, right +3.0769") {
   const chassis::WheelSpeeds w =
       chassis::inverse_kinematics(kGeom, chassis::BodyTwist{0.0f, 1.0f});
-  // 向左原地轉：右輪往前、左輪往後；輪緣離中心 0.10 m → 0.10 / 0.0325
+  // 向左原地轉：右輪往前、左輪往後；大小由幾何算出，自己推推看
   CHECK(w.left_rad_s == doctest::Approx(-3.0769f).epsilon(1e-4));
   CHECK(w.right_rad_s == doctest::Approx(3.0769f).epsilon(1e-4));
 }
@@ -44,7 +44,7 @@ TEST_CASE("forward: equal wheels go straight, right faster turns left") {
   CHECK(straight.v_m_s == doctest::Approx(0.325f));
   CHECK(straight.omega_rad_s == doctest::Approx(0.0f));
 
-  // 左 2、右 4 rad/s：輪緣 0.065、0.13 m/s → v = 0.0975 m/s、ω = 0.065/0.20
+  // 左 2、右 4 rad/s：右輪比較快 → 向左轉（ω > 0）；預期值由幾何算出，自己推推看
   const chassis::BodyTwist turn =
       chassis::forward_kinematics(kGeom, chassis::WheelSpeeds{2.0f, 4.0f});
   CHECK(turn.v_m_s == doctest::Approx(0.0975f));
