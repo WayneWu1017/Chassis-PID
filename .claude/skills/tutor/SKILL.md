@@ -59,7 +59,7 @@ TODO(你) 函式一覽（都在 `core/src/`，標頭在 `core/include/chassis/`�
   Linux（bash，可以用 `&&`）：
   ```
   cmake --preset default && cmake --build --preset default && build/default-Linux/sim/chassis_sim wheel_pid_step --kp 0.05 --ki 0
-  .venv/bin/python tools/plot_run.py out/wheel_pid_step.csv
+  .venv-linux/bin/python tools/plot_run.py out/wheel_pid_step.csv
   ```
 - 說清楚「預期會看到什麼、看圖的哪一條線」，並請使用者把觀察到的結果告訴你。
 - 注意：除了 `open_loop_step`，情境會用到使用者自己寫的函式；若對應 TODO 還沒寫（回傳 0），結果會是平的。這時改建議 `open_loop_step` 或先說明「寫完 X 之後再跑」。

@@ -29,7 +29,9 @@
 sudo apt install g++ cmake ninja-build python3-venv
 ```
 
-（需要 cmake ≥ 3.24。）
+需要 cmake ≥ 3.24（`CMakePresets.json` 用 schema v5）。Ubuntu 24.04 的 apt 版本是 3.28，沒問題；**Ubuntu 22.04 的 apt 只有 3.22，不夠新**，請改用 pipx 安裝新版（`sudo apt install pipx; pipx install cmake; pipx ensurepath`，然後重開終端機），或改用 Kitware 的 APT 套件庫（<https://apt.kitware.com/>）。裝好後用 `cmake --version` 確認。
+
+若之後想用 `--show` 開視窗看圖，另外裝 `sudo apt install python3-tk`（只存 PNG／GIF 的話不需要）。
 
 ## 雙系統（Windows + Linux）注意事項
 
@@ -53,25 +55,97 @@ ctest --preset default -L stage1    # 只跑某一階段的測試（標籤：smo
 ctest --preset default              # 跑全部測試
 ```
 
+上面的指令在 Windows PowerShell 與 Linux bash 都一樣。Windows PowerShell 5.1 **沒有 `&&`**：一行一個指令，或寫成 `cmake --build --preset default; if ($?) { ctest --preset default -L stage1 }`。
+
 ### 模擬器 `chassis_sim`
 
-```bash
-build/default-Windows/sim/chassis_sim <scenario> [--out PATH] [--kp X --ki X --kd X --alpha X --d-alpha X] [--asym PCT]
+```text
+chassis_sim <scenario> [--out PATH] [--kp X] [--ki X] [--kd X] [--alpha X] [--d-alpha X] [--asym FRACTION]
 ```
 
 - 情境（scenario）：`open_loop_step`、`encoder_speed`、`wheel_pid_step`、`chassis_twist`、`odometry_asym`、`drive_straight`、`turn`
-- 預設輸出 `out/<scenario>.csv`；Linux 上把路徑換成 `build/default-Linux/...`。
+- `--kp/--ki/--kd`：輪速 PID 增益（左右輪同時套用）；`--alpha`：輪速估測低通係數，`--d-alpha`：PID 微分低通係數，兩者範圍 (0, 1]。
+- `--asym`：右馬達不對稱程度，**用小數表示**：`0.05` 代表 +5%、`-0.05` 代表 −5%，範圍 (−1, 1)。
+- 預設輸出 `out/<scenario>.csv`（資料夾會自動建立）；`--out` 可改路徑。
+
+執行檔位置依作業系統不同：
+
+```powershell
+# Windows PowerShell（先 . .\scripts\dev.ps1，否則會找不到執行期 DLL）
+.\build\default-Windows\sim\chassis_sim.exe wheel_pid_step --kp 0.05 --ki 0
+.\build\default-Windows\sim\chassis_sim.exe open_loop_step --asym 0.05 --out out\open_loop_asym.csv
+```
+
+```bash
+# Linux
+./build/default-Linux/sim/chassis_sim wheel_pid_step --kp 0.05 --ki 0
+./build/default-Linux/sim/chassis_sim open_loop_step --asym 0.05 --out out/open_loop_asym.csv
+```
 
 ### 繪圖（`tools/`）
 
-```bash
-python tools/plot_run.py out/wheel_pid_step.csv            # 輪速／佔空比／誤差圖（PNG）
-python tools/animate_run.py out/drive_straight.csv --show  # 真實軌跡 vs 里程計軌跡
+- `tools/plot_run.py <csv> [--out PNG] [--show]`：輪速／佔空比／誤差圖，預設存成與 CSV 同名的 `.png`。
+- `tools/animate_run.py <csv> [--out PNG或GIF] [--show]`：真實軌跡 vs 里程計軌跡；`--out xxx.gif` 存動畫，`--out xxx.png` 存最後一格。
+
+Python 套件（`tools/requirements.txt`）裝在專案內的虛擬環境；Windows 與 Linux **各用一個**，因為 Windows 建的 venv 在 Linux 上不能用：
+
+```powershell
+# Windows PowerShell：建立一次（已在 Python 3.15 驗證）
+py -3 -m venv .venv
+.\.venv\Scripts\pip install -r tools\requirements.txt
+# 使用
+.\.venv\Scripts\python tools\plot_run.py out\wheel_pid_step.csv
+.\.venv\Scripts\python tools\animate_run.py out\drive_straight.csv --out out\drive_straight.gif
 ```
 
-Python 套件裝在專案內的 `.venv`（`tools/requirements.txt`）。Windows：`py -3 -m venv .venv; .\.venv\Scripts\pip install -r tools/requirements.txt`（已在 Python 3.15 驗證）；Linux：`python3 -m venv .venv && .venv/bin/pip install -r tools/requirements.txt`。`animate_run.py --out xxx.gif` 可存動畫 GIF。
+```bash
+# Linux：建立一次
+python3 -m venv .venv-linux
+.venv-linux/bin/pip install -r tools/requirements.txt
+# 使用
+.venv-linux/bin/python tools/plot_run.py out/wheel_pid_step.csv
+.venv-linux/bin/python tools/animate_run.py out/drive_straight.csv --out out/drive_straight.gif
+```
 
-> 模擬器與繪圖工具會在後續階段陸續加入；如果指令還不存在，代表那一部分尚未完成。
+（也可以先啟用 venv——Windows `.\.venv\Scripts\Activate.ps1`、Linux `source .venv-linux/bin/activate`——之後直接打 `python`。）
+
+## Linux 首次檢查
+
+第一次重開機進 Linux 時，在 repo 根目錄依序做一次：
+
+1. 安裝套件（見上面「Linux 安裝」；Ubuntu 22.04 記得 cmake 要另外裝新版），確認 `cmake --version` ≥ 3.24、`g++ --version`、`ninja --version` 都有輸出。
+2. 關掉檔案權限追蹤，然後確認 `git status` 是乾淨的（沒有一大堆「已修改」）：
+
+   ```bash
+   git config core.fileMode false
+   git status
+   ```
+
+3. 用參考解答建置並跑全部測試，應該 100% 通過（這一步驗證的是 Linux 工具鏈，不是你的程式）：
+
+   ```bash
+   cmake --preset reference && cmake --build --preset reference && ctest --preset reference
+   ```
+
+   如果 `.reference/` 不在（它被 git 忽略，只存在原本那份工作目錄），這一步改跑 `cmake --preset default && cmake --build --preset default && ctest --preset default -L "smoke|sim"`。
+
+4. 建立 Linux 專用的 Python 虛擬環境並跑工具測試：
+
+   ```bash
+   python3 -m venv .venv-linux
+   .venv-linux/bin/pip install -r tools/requirements.txt
+   .venv-linux/bin/python -m pytest tools -q
+   ```
+
+5. 跑一次模擬並畫圖，確認整條流程通：
+
+   ```bash
+   cmake --preset default && cmake --build --preset default
+   ./build/default-Linux/sim/chassis_sim open_loop_step
+   .venv-linux/bin/python tools/plot_run.py out/open_loop_step.csv
+   ```
+
+注意：Windows 那邊建的 `.venv/` 和 `build/*-Windows/` 在 Linux 上**不能用**，也不用刪——保持原樣，Linux 只用自己的 `.venv-linux/` 和 `build/*-Linux/`（都已被 git 忽略）。
 
 ## 學習流程
 

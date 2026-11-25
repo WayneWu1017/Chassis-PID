@@ -76,7 +76,7 @@
 
 ```bash
 cmake --preset default && cmake --build --preset default && ctest --preset default -L smoke
-source .venv/bin/activate
+source .venv-linux/bin/activate   # Linux 用獨立的 venv，建立方式見 README「Linux 首次檢查」
 ./build/default-Linux/sim/chassis_sim open_loop_step
 python tools/plot_run.py out/open_loop_step.csv
 ```
