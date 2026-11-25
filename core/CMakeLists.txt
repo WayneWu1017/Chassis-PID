@@ -28,6 +28,9 @@ list(TRANSFORM CHASSIS_STUDENT_FILES PREPEND "${CHASSIS_STUDENT_DIR}/"
 
 add_library(chassis_core STATIC
   src/units.cpp
+  # 膠水程式（AI 寫好的，不是使用者檔案）：兩種建置都從 core/src 編譯
+  src/wheel_speed_loop.cpp
+  src/chassis_controller.cpp
   ${CHASSIS_STUDENT_SOURCES}
 )
 

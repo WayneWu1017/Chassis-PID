@@ -3,13 +3,18 @@
 
 #include <cmath>
 #include <cstdint>
+#include <filesystem>
+#include <fstream>
+#include <string>
 #include <vector>
 
 #include "robot_params.hpp"
 #include "sim/dc_motor.hpp"
 #include "sim/diff_drive_plant.hpp"
 #include "sim/encoder.hpp"
+#include "sim/log.hpp"
 #include "sim/pwm.hpp"
+#include "sim/scenarios.hpp"
 
 namespace {
 
@@ -154,4 +159,148 @@ TEST_CASE("equal duty drives straight; opposite duty spins in place") {
     CHECK(std::fabs(plant.pose().y_m) < 1e-6);
     CHECK(plant.pose().theta_rad > 0.0);
   }
+}
+
+// ---------------------------------------------------------------------------
+// 情境、CSV、不對稱輔助函式（Task 7）
+// 這些測試只用開迴路情境與純模擬器的輔助函式，不依賴使用者檔案（core/src 的
+// TODO 空殼）是否寫對；閉迴路情境只檢查「長度有上限」，不檢查控制品質。
+// ---------------------------------------------------------------------------
+
+TEST_CASE("csv header and row count") {
+  const std::vector<sim::LogRow> rows = sim::run_open_loop_step(sim::ScenarioOptions{});
+  CHECK(rows.size() == 150);  // 100 Hz × 1.5 s
+
+  const std::filesystem::path path =
+      std::filesystem::temp_directory_path() / "chassis_sim_test_open_loop.csv";
+  REQUIRE(sim::write_csv(path.string(), rows));
+
+  std::ifstream in(path);
+  REQUIRE(in.good());
+  std::string first;
+  std::getline(in, first);
+  CHECK(first ==
+        "t,left_target,left_meas,left_true,left_duty,right_target,right_meas,right_true,"
+        "right_duty,x,y,theta,odom_x,odom_y,odom_theta");
+  int data_lines = 0;
+  std::string line;
+  while (std::getline(in, line)) {
+    if (!line.empty()) ++data_lines;
+  }
+  CHECK(data_lines == 150);
+  in.close();
+  std::filesystem::remove(path);
+}
+
+TEST_CASE("write_csv fails cleanly on an unwritable path") {
+  const std::filesystem::path path = std::filesystem::temp_directory_path() /
+                                     "chassis_sim_no_such_dir_xyz" / "sub" / "a.csv";
+  CHECK_FALSE(sim::write_csv(path.string(), {}));
+}
+
+TEST_CASE("open loop step: duty applied after 0.1 s, wheels speed up") {
+  const std::vector<sim::LogRow> rows = sim::run_open_loop_step(sim::ScenarioOptions{});
+  REQUIRE(rows.size() == 150);
+  for (std::size_t k = 0; k < rows.size(); ++k) {
+    CAPTURE(k);
+    CHECK(rows[k].t == doctest::Approx(0.01 * static_cast<double>(k)));
+    const double expected_duty = (k < 10) ? 0.0 : 0.5;
+    CHECK(rows[k].left_duty == expected_duty);
+    CHECK(rows[k].right_duty == expected_duty);
+  }
+  // t ≤ 0.1 s（含 0.1 s 那一列：狀態在套用 duty 之前取樣）車輪完全靜止
+  for (std::size_t k = 0; k <= 10; ++k) {
+    CAPTURE(k);
+    CHECK(rows[k].left_true == 0.0);
+    CHECK(rows[k].right_true == 0.0);
+  }
+  // 之後加速：0.4 s 時已在動，結尾比 0.4 s 更快；左右相同，車子直走
+  CHECK(rows[40].left_true > 1.0);
+  CHECK(rows.back().left_true > rows[40].left_true);
+  CHECK(rows.back().left_true > 10.0);
+  CHECK(rows.back().right_true == rows.back().left_true);
+  CHECK(rows.back().x > 0.1);
+  CHECK(std::fabs(rows.back().y) < 1e-9);
+}
+
+TEST_CASE("motor asymmetry helper changes only the right motor") {
+  const sim::PlantParams p = config::default_plant();
+  const sim::PlantParams q = sim::with_motor_asymmetry(p, 0.05);
+
+  // 右馬達：kt、ke、coulomb × 1.05；resistance × 0.95
+  CHECK(q.right.kt_nm_per_a == doctest::Approx(p.right.kt_nm_per_a * 1.05));
+  CHECK(q.right.ke_v_s_per_rad == doctest::Approx(p.right.ke_v_s_per_rad * 1.05));
+  CHECK(q.right.coulomb_nm == doctest::Approx(p.right.coulomb_nm * 1.05));
+  CHECK(q.right.resistance_ohm == doctest::Approx(p.right.resistance_ohm * 0.95));
+  // 右馬達其他參數不變
+  CHECK(q.right.supply_v == p.right.supply_v);
+  CHECK(q.right.inductance_h == p.right.inductance_h);
+  CHECK(q.right.rotor_inertia_kgm2 == p.right.rotor_inertia_kgm2);
+  CHECK(q.right.viscous_nm_s_per_rad == p.right.viscous_nm_s_per_rad);
+  CHECK(q.right.gear_ratio == p.right.gear_ratio);
+  // 左馬達完全不變
+  CHECK(q.left.supply_v == p.left.supply_v);
+  CHECK(q.left.resistance_ohm == p.left.resistance_ohm);
+  CHECK(q.left.inductance_h == p.left.inductance_h);
+  CHECK(q.left.kt_nm_per_a == p.left.kt_nm_per_a);
+  CHECK(q.left.ke_v_s_per_rad == p.left.ke_v_s_per_rad);
+  CHECK(q.left.rotor_inertia_kgm2 == p.left.rotor_inertia_kgm2);
+  CHECK(q.left.viscous_nm_s_per_rad == p.left.viscous_nm_s_per_rad);
+  CHECK(q.left.coulomb_nm == p.left.coulomb_nm);
+  CHECK(q.left.gear_ratio == p.left.gear_ratio);
+  // 車體幾何不變
+  CHECK(q.wheel_radius_left_m == p.wheel_radius_left_m);
+  CHECK(q.wheel_radius_right_m == p.wheel_radius_right_m);
+  CHECK(q.track_width_m == p.track_width_m);
+  CHECK(q.vehicle_mass_kg == p.vehicle_mass_kg);
+  CHECK(q.counts_per_wheel_rev == p.counts_per_wheel_rev);
+  CHECK(q.pwm_bits == p.pwm_bits);
+
+  // 負值 = 右馬達比較弱
+  const sim::PlantParams w = sim::with_motor_asymmetry(p, -0.05);
+  CHECK(w.right.kt_nm_per_a == doctest::Approx(p.right.kt_nm_per_a * 0.95));
+  CHECK(w.right.resistance_ohm == doctest::Approx(p.right.resistance_ohm * 1.05));
+}
+
+TEST_CASE("asymmetric motors open loop: wheel speeds differ and the car veers") {
+  // pct > 0：右馬達 ke 變大 → 同樣電壓下的穩態轉速（約 V/ke）反而較低，
+  // 所以開迴路時右輪較慢、車子往右偏（θ < 0）；pct < 0 則相反。
+  for (const double pct : {0.05, -0.05}) {
+    CAPTURE(pct);
+    sim::ScenarioOptions opt;
+    opt.plant = sim::with_motor_asymmetry(opt.plant, pct);
+    const std::vector<sim::LogRow> rows = sim::run_open_loop_step(opt);
+    REQUIRE(!rows.empty());
+    const double diff = rows.back().right_true - rows.back().left_true;
+    CHECK(std::fabs(diff) > 0.1);
+    CHECK(std::fabs(rows.back().theta) > 0.01);
+    CHECK((diff > 0.0) == (rows.back().theta > 0.0));  // 右輪較快 ↔ 往左偏
+    CHECK((pct > 0.0) == (diff < 0.0));
+  }
+}
+
+TEST_CASE("encoder_speed scenario: 1 s ramp then 0.5 s hold") {
+  const std::vector<sim::LogRow> rows = sim::run_encoder_speed(sim::ScenarioOptions{});
+  REQUIRE(rows.size() == 150);
+  CHECK(rows[0].left_duty == 0.0);
+  CHECK(rows[50].left_duty == doctest::Approx(0.5));
+  CHECK(rows[100].left_duty == doctest::Approx(1.0));
+  CHECK(rows[149].left_duty == doctest::Approx(1.0));
+  CHECK(rows[149].right_duty == doctest::Approx(1.0));
+  CHECK(rows.back().left_true > 20.0);
+}
+
+TEST_CASE("closed-loop scenarios have bounded length (never hang)") {
+  // 只檢查長度，不檢查控制品質：空殼建置下控制器輸出可能全是 0。
+  const sim::ScenarioOptions opt{};
+  CHECK(sim::run_wheel_pid_step(opt).size() == 200);
+  CHECK(sim::run_chassis_twist(opt).size() == 500);
+  CHECK(sim::run_odometry_asym(opt).size() == 300);
+  // 直走／轉彎：動作最多 10 s，完成（或逾時）後再跑 1 s → 最多 1100 列
+  const std::size_t straight = sim::run_drive_straight(opt).size();
+  CHECK(straight > 100);
+  CHECK(straight <= 1100);
+  const std::size_t turn = sim::run_turn(opt).size();
+  CHECK(turn > 100);
+  CHECK(turn <= 1100);
 }
