@@ -11,13 +11,26 @@
    C:\msys64\usr\bin\bash.exe -lc "pacman -Syu --noconfirm; pacman -S --noconfirm mingw-w64-ucrt-x86_64-gcc mingw-w64-ucrt-x86_64-cmake mingw-w64-ucrt-x86_64-ninja"
    ```
 
-2. **每次開新的 PowerShell**，先在專案根目錄執行：
+2. 讓 PowerShell 找得到 `C:\msys64\ucrt64\bin`（g++、cmake、ninja 和它們的執行期 DLL）。二選一：
 
-   ```powershell
-   . .\scripts\dev.ps1
-   ```
+   - **（建議）永久加入使用者 PATH**，只要做一次。加完之後要重開終端機（包括 Claude Code）才會生效：
 
-   這只會在目前這個工作階段把 `C:\msys64\ucrt64\bin` 加到 `PATH` 最前面，不會修改系統或使用者的 `PATH`。可以用下列指令確認：
+     ```powershell
+     $p = [Environment]::GetEnvironmentVariable('Path','User')
+     [Environment]::SetEnvironmentVariable('Path', $p.TrimEnd(';') + ';C:\msys64\ucrt64\bin', 'User')
+     ```
+
+     這是加在使用者 PATH 的最後面。如果電腦上還裝了別的 MinGW、Strawberry Perl 之類，裡面也有 `g++` 或 `libstdc++-6.dll`，可能會搶先被找到。可以用 `Get-Command g++ -All` 檢查，排第一個的應該是 `C:\msys64\ucrt64\bin`。
+
+   - **不想動 PATH**：每開一個新的 PowerShell，就在專案根目錄執行一次：
+
+     ```powershell
+     . .\scripts\dev.ps1
+     ```
+
+     它只在目前這個視窗把 `C:\msys64\ucrt64\bin` 加到 `PATH` 最前面。已經永久加入的話，再執行也不會出問題。
+
+   用下列指令確認：
 
    ```powershell
    g++ --version; cmake --version; ninja --version
@@ -86,7 +99,7 @@ chassis_sim <scenario> [--out PATH] [--kp X] [--ki X] [--kd X] [--alpha X] [--d-
 執行檔位置依作業系統不同：
 
 ```powershell
-# Windows PowerShell（先 . .\scripts\dev.ps1，否則會找不到執行期 DLL）
+# Windows PowerShell（MSYS2 要在 PATH 上，見「Windows 安裝」第 2 步；否則會找不到執行期 DLL）
 .\build\default-Windows\sim\chassis_sim.exe wheel_pid_step --kp 0.05 --ki 0
 .\build\default-Windows\sim\chassis_sim.exe open_loop_step --asym 0.05 --out out\open_loop_asym.csv
 ```

@@ -202,7 +202,6 @@ C++ 裡和這件事相關的語言規則，你需要知道：
 3. 建置並跑測試：
 
    ```powershell
-   . .\scripts\dev.ps1
    cmake --build --preset default; if ($?) { ctest --preset default -L stage1 }
    ```
 
