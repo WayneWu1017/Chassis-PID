@@ -52,13 +52,9 @@
 
 **Windows 的注意事項**
 
-- 每開一個新的 PowerShell 視窗，都要先在專案根目錄執行一次：
+- `C:\msys64\ucrt64\bin`（g++、cmake、ninja 和它們的執行期 DLL）必須在 `PATH` 上。建議照 `README.md` 永久加入使用者 PATH，之後開新視窗就能直接用。如果沒有永久加入，每開一個新的 PowerShell 視窗，都要先在專案根目錄執行一次 `. .\scripts\dev.ps1`。
 
-  ```powershell
-  . .\scripts\dev.ps1
-  ```
-
-  它只在「這個視窗」把 `C:\msys64\ucrt64\bin`（g++、cmake、ninja 和它們的執行期 DLL）加到 `PATH` 前面。忘了這一步，`cmake` 會找不到；更隱晦的是 `chassis_sim.exe` 會因為找不到 `libstdc++` 等 DLL 而**直接啟動失敗**。看到奇怪的啟動錯誤，先想到它。
+  少了它，`cmake` 會找不到。更不容易發現的是，`chassis_sim.exe` 會因為找不到 `libstdc++` 等 DLL 而**直接啟動失敗**。看到奇怪的啟動錯誤，先執行 `Get-Command g++ -All` 檢查，或直接在這個視窗執行一次 `. .\scripts\dev.ps1`，它會把正確的路徑排到最前面。
 - Windows PowerShell 5.1 **沒有 `&&`**。要「前一步成功才做下一步」請寫成：
 
   ```powershell
@@ -205,7 +201,6 @@ python tools/plot_run.py out/open_loop_step.csv
 2. 開一個 PowerShell，在專案根目錄：
 
    ```powershell
-   . .\scripts\dev.ps1
    .\.venv\Scripts\Activate.ps1
    cmake --preset default
    cmake --build --preset default
@@ -305,7 +300,7 @@ python tools\animate_run.py out\open_loop_asym.csv --out out\open_loop_asym_traj
 
 ## 7. 卡住時
 
-- **建置／環境問題**：先確認這個 PowerShell 視窗有跑過 `. .\scripts\dev.ps1`；再看 `README.md` 的安裝段落。
+- **建置／環境問題**：先確認 `g++ --version` 跑得出來，也就是 MSYS2 在 PATH 上。跑不出來就在這個視窗執行一次 `. .\scripts\dev.ps1`，再看 `README.md` 的安裝段落。
 - **原理問題**：`/tutor`，例如 `/tutor 時間常數為什麼是 63.2%？`
 - 這一階段沒有 TODO 函式，所以用不到 `/hint` 和 `/review`；從階段 1 開始會用到。
 

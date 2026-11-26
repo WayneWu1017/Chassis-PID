@@ -203,7 +203,6 @@ D 項看的是「變化得多快」，作用像阻尼：速度正在快速上升
 4. 建置並跑測試：
 
    ```powershell
-   . .\scripts\dev.ps1
    cmake --build --preset default; if ($?) { ctest --preset default -L stage2 }
    ```
 
