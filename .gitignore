@@ -1,0 +1,7 @@
+build/
+.venv/
+.venv-linux/
+.reference/
+out/
+__pycache__/
+.superpowers/
