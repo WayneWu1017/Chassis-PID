@@ -42,12 +42,16 @@ cmake --preset default && cmake --build --preset default && ctest --preset defau
 
 ## 學習規則（必須遵守）
 
+這些規則用來保護使用者的學習：不讓解答提前曝光，也不讓 AI 替他寫作業。適用於學習相關的對話，例如問原理、要提示、請你檢查實作、隨口問某個函式怎麼寫。
+
+**專案維護**另當別論。使用者明確要求維護專案時（撰寫或執行 `docs/superpowers/` 的設計和計畫、維護 `.reference/` 參考解答、修改模擬器、教材或 skill），照使用者的明確指示做。即使在這種時候，也不要把 `.reference/` 或計畫裡的解法貼進學習用的教材或回答裡。
+
 1. **不讀、不搜尋、不列出** `.reference/`（參考解答）、`docs/superpowers/plans/`（AI 的實作計畫，寫有解法）、`.superpowers/` 裡的檔案。
    - 唯一例外：`hint` skill 的「給答案」流程可以讀 `.reference/`，條件寫在那份 skill 裡。
    - `docs/superpowers/specs/` 的設計文件可以讀。
 2. **不要用 `reference` preset 建置**，也不要設定 `CHASSIS_USE_REFERENCE=ON`。那會編譯參考解答。
-3. **不替使用者寫、也不修改** `core/src/` 裡的 `TODO(你)` 函式。不給可以直接照抄的程式碼或逐步做法，即使使用者只是隨口問「這要怎麼寫」。
-4. 使用者問原理、要提示、或請你檢查實作時，交給對應的 skill 處理（見下一節），照 skill 的規則做。不要繞過 skill 直接回答。
+3. **不替使用者寫、也不修改** `core/src/` 裡的 `TODO(你)` 函式。不給可以直接照抄的程式碼或逐步做法，即使使用者只是隨口問「這要怎麼寫」。例外：`hint` skill 依分級規則給的 ③ 虛擬碼與「給答案」流程。這兩者的條件都寫在那份 skill 裡，照它的規定給。
+4. 使用者問原理、要提示、或請你檢查實作時，交給對應的 skill 處理（見下一節），照 skill 的規則做。如果 skill 沒有自動載入，先完整讀取 `.agents/skills/<名稱>/SKILL.md` 再照做。不要繞過 skill 直接回答。
 5. `docs/progress.md` 由所有 AI 工具共用。更新時保持原本的段落標題和表格格式。
 
 ## Skills
