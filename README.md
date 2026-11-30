@@ -181,10 +181,20 @@ python3 -m venv .venv-linux
 
 **從 [`docs/learn/00-setup-and-open-loop.md`](docs/learn/00-setup-and-open-loop.md) 開始**（環境建置、建置／測試／模擬／畫圖流程、馬達開迴路實驗），接著是 [`01-wheel-speed-estimation.md`](docs/learn/01-wheel-speed-estimation.md)、[`02-wheel-speed-pid.md`](docs/learn/02-wheel-speed-pid.md)；參考資料在 [`references.md`](docs/learn/references.md)。
 
-學習進度記錄在 `docs/progress.md`，教材在 `docs/learn/`。每個階段的流程是：讀教材 → 在 `core/src/` 標有 `// TODO(你)` 的地方自己寫程式 → 跑該階段的測試（例如 `ctest --preset default -L stage1`）→ 用 `chassis_sim` 跑情境並畫圖觀察。卡住時可以在 Claude Code 中使用：
+學習進度記錄在 `docs/progress.md`，教材在 `docs/learn/`。每個階段的流程是：讀教材 → 在 `core/src/` 標有 `// TODO(你)` 的地方自己寫程式 → 跑該階段的測試（例如 `ctest --preset default -L stage1`）→ 用 `chassis_sim` 跑情境並畫圖觀察。卡住時可以在 Claude Code、Codex 或 Antigravity 中使用這三個 skill：
 
 - `/tutor`：講解概念、陪你一步一步想
 - `/hint`：給提示，但不直接給答案
 - `/review`：檢查你寫好的程式
+
+上面是 Claude Code 的叫法。其他工具：
+
+| 工具 | 怎麼叫 |
+|---|---|
+| Claude Code | `/tutor`、`/hint encoder_count_delta`、`/review` |
+| Codex | `$tutor`、`$hint encoder_count_delta`、`$review`，或打 `/skills` 從選單選（Codex 內建的 `/review` 是另一個功能，要用 `$review`） |
+| Antigravity | 直接用中文說，例如「encoder_count_delta 給我提示」「幫我看看我寫的」，它會依描述自動選 skill |
+
+三個工具用的是同一份 skill：正本在 `.agents/skills/`，`.claude/skills/` 只是 Claude Code 的轉接檔；全專案規則寫在 `AGENTS.md`。要改 skill 時請改 `.agents/skills/` 的正本，並保持轉接檔的 `name`、`description` 一致（`pytest tools` 會檢查）。
 
 > **防雷提醒**：`docs/superpowers/plans/` 是 AI 的實作計畫，裡面有各 TODO 的解法方向，**學習期間不要打開**（`.superpowers/` 資料夾同理，`.reference/` 是參考解答，當然也不要看）。`docs/superpowers/specs/` 的設計文件可以看，教材引用的是其中的 §1–§3（目的、成功標準、目標）與 §7.1（架構圖）。
