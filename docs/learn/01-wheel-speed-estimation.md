@@ -283,6 +283,8 @@ python tools\plot_run.py out\encoder_alpha_0.3.csv
 
 ## 7. 卡住時
 
+> 這裡寫的是 Claude Code 的叫法。Codex 把 `/` 換成 `$`（`$hint encoder_count_delta`）；Antigravity 直接用中文說（「encoder_count_delta 給我提示」）。詳見 README「學習流程」。
+
 - `/hint encoder_count_delta` 或 `/hint WheelSpeedEstimator::update`：分級提示（① 方向 → ② 相關公式 → ③ 虛擬碼），一次只往上一級，會記錄在 `docs/progress.md`。
 - `/review`：寫完（不管測試過了沒）請它檢查——它會對照測試、單位、溢位、`dt` 等常見陷阱，只指出問題和行號，不會幫你改。
 - `/tutor`：原理問題，例如「為什麼有號整數溢位是 UB？」「低通濾波為什麼會造成延遲？」

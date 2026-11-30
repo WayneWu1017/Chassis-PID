@@ -375,6 +375,8 @@ ctest --preset default -L acceptance
 
 ## 7. 卡住時
 
+> 這裡寫的是 Claude Code 的叫法。Codex 把 `/` 換成 `$`（`$hint Pid::update`）；Antigravity 直接用中文說（「Pid::update 給我提示」）。詳見 README「學習流程」。
+
 - `/hint Pid::update`：分級提示，一次只往上一級（① 方向 → ② 相關公式 → ③ 虛擬碼），記錄在 `docs/progress.md`。
 - `/review`：檢查你的實作——P／I／D 的正負號、單位、積分飽和、微分突波、`dt` 邊界、`reset` 後的行為。只指出問題和行號，不幫你改。
 - `/tutor`：原理問題，例如「為什麼積分項能消除穩態誤差？」「D 項為什麼對雜訊敏感？」

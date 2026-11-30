@@ -217,7 +217,7 @@ python tools/plot_run.py out/open_loop_step.csv
 
    它**現在會失敗**，這是正常的——空殼回傳 0，測試用「斷言失敗」告訴你還沒寫。階段 1 的目標就是讓它通過。
 
-4. 打開 `docs/progress.md` 看看。它記錄你目前在哪一階段、學過什麼、卡過哪裡；`/tutor`、`/hint`、`/review` 都會先讀它。
+4. 打開 `docs/progress.md` 看看。它記錄你目前在哪一階段、學過什麼、卡過哪裡；`/tutor`、`/hint`、`/review` 都會先讀它。（本教材都寫 Claude Code 的叫法；Codex 把 `/` 換成 `$`，Antigravity 直接用中文說。見 README「學習流程」。）
 
 ---
 
